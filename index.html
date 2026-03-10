@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Phase 10 – Die coolen Hauck-Lokers</title>
+
+<style>
+
+body{
+margin:0;
+font-family:Arial;
+background:#0b3d1c;
+color:white;
+}
+
+header{
+background:#b00000;
+padding:14px;
+text-align:center;
+font-size:22px;
+font-weight:bold;
+}
+
+main{
+padding:10px;
+}
+
+button{
+padding:10px;
+margin-right:6px;
+border:none;
+border-radius:8px;
+background:#ffcc00;
+font-weight:bold;
+cursor:pointer;
+}
+
+table{
+border-collapse:collapse;
+width:100%;
+table-layout:fixed;
+background:white;
+color:black;
+}
+
+th,td{
+border:1px solid #ccc;
+padding:8px;
+text-align:center;
+}
+
+input{
+width:70px;
+font-size:18px;
+text-align:center;
+}
+
+.phaseGrid{
+display:grid;
+grid-template-columns:repeat(5,1fr);
+gap:4px;
+margin-top:6px;
+}
+
+.phaseBtn{
+background:white;
+border:2px solid #b00000;
+border-radius:6px;
+padding:6px;
+font-weight:bold;
+box-shadow:0 2px 4px rgba(0,0,0,0.3);
+}
+
+.phaseBtn.done{
+background:#b00000;
+color:white;
+}
+
+.star{
+color:gold;
+font-size:22px;
+}
+
+#winnerBox{
+display:none;
+background:#ffcc00;
+color:black;
+padding:10px;
+border-radius:6px;
+font-weight:bold;
+margin-bottom:10px;
+}
+
+.overlay{
+display:none;
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.6);
+}
+
+.popup{
+display:none;
+position:fixed;
+top:50%;
+left:50%;
+transform:translate(-50%,-50%);
+background:white;
+color:black;
+padding:20px;
+border-radius:10px;
+max-width:400px;
+}
+
+.confetti{
+position:fixed;
+font-size:24px;
+animation:fall 1.5s linear forwards;
+}
+
+@keyframes fall{
+0%{transform:translateY(-20px)}
+100%{transform:translateY(600px)}
+}
+
+@media (orientation: landscape){
+
+input{
+width:80px;
+font-size:20px;
+}
+
+table{
+font-size:18px;
+}
+
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+Phase 10 – Die coolen Hauck-Lokers
+</header>
+
+<main>
+
+<button onclick="resetGame()">Neues Spiel</button>
+<button onclick="addRound()">+ Runde</button>
+<button onclick="showInfo()">Info</button>
+
+<br><br>
+
+<div id="winnerBox"></div>
+
+<table>
+
+<thead>
+
+<tr>
+<th>Runde</th>
+
+<th>
+<input id="name0" placeholder="Spieler 1">
+<div class="phaseGrid" id="phases0"></div>
+<div id="star0" class="star"></div>
+</th>
+
+<th>
+<input id="name1" placeholder="Spieler 2">
+<div class="phaseGrid" id="phases1"></div>
+<div id="star1" class="star"></div>
+</th>
+
+<th>
+<input id="name2" placeholder="Spieler 3">
+<div class="phaseGrid" id="phases2"></div>
+<div id="star2" class="star"></div>
+</th>
+
+<th>
+<input id="name3" placeholder="Spieler 4">
+<div class="phaseGrid" id="phases3"></div>
+<div id="star3" class="star"></div>
+</th>
+
+<th>Rundensumme</th>
+
+</tr>
+
+</thead>
+
+<tbody id="roundBody"></tbody>
+
+<tfoot>
+
+<tr>
+<th>Gesamt</th>
+<th id="sum0">0</th>
+<th id="sum1">0</th>
+<th id="sum2">0</th>
+<th id="sum3">0</th>
+<th></th>
+</tr>
+
+</tfoot>
+
+</table>
+
+</main>
+
+<div id="overlay" class="overlay"></div>
+
+<div id="infoPopup" class="popup">
+
+<h2>Phase 10 Phasen</h2>
+
+<ol>
+<li>2 Drillinge</li>
+<li>1 Drilling + 1 Viererfolge</li>
+<li>1 Vierling + 1 Viererfolge</li>
+<li>1 Siebenerfolge</li>
+<li>1 Achterfolge</li>
+<li>1 Neunerfolge</li>
+<li>2 Vierlinge</li>
+<li>7 Karten einer Farbe</li>
+<li>1 Fünfling + 1 Zweierfolge</li>
+<li>1 Fünfling + 1 Dreierfolge</li>
+</ol>
+
+<button onclick="hideInfo()">Schließen</button>
+
+</div>
+
+<script>
+
+const players=4
+let rounds=10
+
+function startApp(){
+createPhases()
+createRounds()
+}
+
+function createPhases(){
+
+for(let p=0;p<players;p++){
+
+let div=document.getElementById("phases"+p)
+
+for(let i=0;i<10;i++){
+
+let btn=document.createElement("button")
+
+btn.className="phaseBtn"
+btn.innerText=i+1
+
+btn.onclick=()=>{
+btn.classList.toggle("done")
+checkWinner()
+}
+
+div.appendChild(btn)
+
+}
+
+}
+
+}
+
+function createRounds(){
+
+let body=document.getElementById("roundBody")
+body.innerHTML=""
+
+for(let r=0;r<rounds;r++){
+
+let tr=document.createElement("tr")
+
+let td=document.createElement("td")
+td.innerText=r+1
+tr.appendChild(td)
+
+for(let p=0;p<players;p++){
+
+let cell=document.createElement("td")
+
+let input=document.createElement("input")
+input.type="number"
+input.id="p"+p+"r"+r
+
+input.oninput=updateSum
+
+cell.appendChild(input)
+tr.appendChild(cell)
+
+}
+
+let sumCell=document.createElement("td")
+sumCell.id="roundSum"+r
+sumCell.innerText="0"
+
+tr.appendChild(sumCell)
+
+body.appendChild(tr)
+
+}
+
+}
+
+function updateSum(){
+
+let sums=[0,0,0,0]
+
+for(let r=0;r<rounds;r++){
+
+let roundTotal=0
+
+for(let p=0;p<players;p++){
+
+let val=Number(document.getElementById("p"+p+"r"+r).value)||0
+
+sums[p]+=val
+roundTotal+=val
+
+}
+
+document.getElementById("roundSum"+r).innerText=roundTotal
+
+}
+
+for(let p=0;p<players;p++){
+
+document.getElementById("sum"+p).innerText=sums[p]
+
+if(sums[p]===0){
+document.getElementById("star"+p).innerText="⭐"
+}else{
+document.getElementById("star"+p).innerText=""
+}
+
+}
+
+checkWinner()
+
+}
+
+function checkWinner(){
+
+let finished=[]
+
+for(let p=0;p<players;p++){
+
+let buttons=document.querySelectorAll("#phases"+p+" .phaseBtn")
+
+let done=true
+
+buttons.forEach(b=>{
+if(!b.classList.contains("done")) done=false
+})
+
+if(done) finished.push(p)
+
+}
+
+if(finished.length===0) return
+
+let sums=[
+Number(sum0.innerText),
+Number(sum1.innerText),
+Number(sum2.innerText),
+Number(sum3.innerText)
+]
+
+let winner=finished[0]
+
+finished.forEach(p=>{
+if(sums[p]<sums[winner]) winner=p
+})
+
+let name=document.getElementById("name"+winner).value || ("Spieler "+(winner+1))
+
+winnerBox.style.display="block"
+winnerBox.innerText="🏆 Gewinner: "+name+" mit "+sums[winner]+" Punkten"
+
+finalConfetti()
+
+}
+
+function finalConfetti(){
+
+for(let i=0;i<30;i++){
+
+let c=document.createElement("div")
+
+c.className="confetti"
+c.innerText="🎉"
+c.style.left=Math.random()*100+"%"
+
+document.body.appendChild(c)
+
+setTimeout(()=>c.remove(),1500)
+
+}
+
+}
+
+function resetGame(){
+location.reload()
+}
+
+function addRound(){
+rounds++
+createRounds()
+}
+
+function showInfo(){
+overlay.style.display="block"
+infoPopup.style.display="block"
+}
+
+function hideInfo(){
+overlay.style.display="none"
+infoPopup.style.display="none"
+}
+
+document.addEventListener("DOMContentLoaded",startApp)
+
+</script>
+
+</body>
+</html>
